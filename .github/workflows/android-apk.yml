@@ -48,6 +48,8 @@ jobs:
           EOF
       - name: Parse-check Godot game script
         run: godot --headless --path . --script res://tests/validate.gd
+      - name: Run gameplay rule tests
+        run: godot --headless --path . --script res://tests/gameplay.gd
       - name: Build Android APK
         run: godot --headless --path . --editor --quit
       - name: Diagnose Android export configuration and export APK
