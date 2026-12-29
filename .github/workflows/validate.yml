@@ -34,3 +34,4 @@ jobs:
           }
           console.log('LUDO validation passed: game JS, service worker, manifest and core markup.');
           NODE
+          node --test tests/game-rules.test.cjs
