@@ -68,6 +68,38 @@ button:not(:disabled):active{transform:translateY(1px)}
 
 /* ACCESSIBILITY, INSTALLATION & SMALL-SCREEN POLISH */
 html{scroll-behavior:smooth}body{padding-bottom:env(safe-area-inset-bottom)}header{padding-top:max(12px,env(safe-area-inset-top))}button,.profile-chip,.token{touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:focus-visible,.token:focus-visible,.profile-chip:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #ffe29a;outline-offset:3px}button:disabled{filter:saturate(.45)}#installBtn{background:linear-gradient(135deg,#b9f4dc,#4ebd91);color:#082b20;border-color:#c9ffeb}.board{width:100%;max-width:680px;margin-inline:auto;touch-action:pan-y}#log{overflow-wrap:anywhere}.offline-status{max-width:48vw;overflow:hidden;text-overflow:ellipsis}@media(max-width:520px){header{gap:7px;padding-inline:10px}.head-actions{flex-wrap:wrap;justify-content:flex-end}.wrap{padding-inline:9px}.board{border-width:5px}.token{font-size:clamp(8px,2.4vw,12px)}.profile-chip{min-height:48px}button{min-height:42px}}@media(max-width:360px){header h1{font-size:15px;letter-spacing:.5px}.offline-status{display:none}.head-actions{gap:5px}.head-actions button{padding:8px 10px;font-size:12px}.die{width:48px;height:48px;font-size:26px}}@media(orientation:landscape) and (max-height:520px){header{position:relative}.wrap{padding-top:8px}.board{max-width:min(58vh,560px)}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* ROYALE CUSTOMIZATION PACK — persistent board, token and dice skins */
+.board{transition:background .25s,border-color .25s,box-shadow .25s}
+.board-midnight #board{background:linear-gradient(145deg,#17243f,#26385d)!important;border-color:#d4b36b;box-shadow:0 22px 50px #0009,0 0 0 2px #e7c87955,inset 0 0 0 3px #ffffff20}
+.board-midnight #board .cell{background:linear-gradient(145deg,#dce4f2,#aebbd2);border-color:#26385833}
+.board-midnight #board .cell.track{background:linear-gradient(145deg,#f5f7ff,#cbd5e8)}
+.board-emerald #board{background:linear-gradient(145deg,#073e36,#0e6b55)!important;border-color:#d9c17b;box-shadow:0 22px 50px #0009,0 0 0 2px #b9f2d455}
+.board-emerald #board .cell{background:linear-gradient(145deg,#d5f1df,#9ac9ae)}
+.board-emerald #board .cell.track{background:linear-gradient(145deg,#f4fff5,#c9e7d0)}
+.board-ocean #board{background:linear-gradient(145deg,#07345c,#1477a6)!important;border-color:#8bd8ef;box-shadow:0 22px 50px #0009,0 0 0 2px #9ceaff55}
+.board-ocean #board .cell{background:linear-gradient(145deg,#d8f5ff,#9ecfe3)}
+.board-ocean #board .cell.track{background:linear-gradient(145deg,#f5fdff,#c4e8f4)}
+.board-sunset #board{background:linear-gradient(145deg,#672b55,#d16b48)!important;border-color:#ffd28b;box-shadow:0 22px 50px #0009,0 0 0 2px #ffd28b66}
+.board-sunset #board .cell{background:linear-gradient(145deg,#ffe5d0,#edbda7)}
+.board-sunset #board .cell.track{background:linear-gradient(145deg,#fff8ec,#f6d9c7)}
+.board-marble #board{background:linear-gradient(135deg,#d7dce7,#fff)!important;border-color:#aab5ca;box-shadow:0 22px 50px #0009,inset 0 0 0 3px #ffffff}
+.board-marble #board .cell{background:linear-gradient(145deg,#fff,#dce2ec)}
+.board-marble #board .cell.track{background:linear-gradient(145deg,#fff,#f0f2f7)}
+.style-royal .token{border:2px solid #fff0b8;box-shadow:0 5px 8px #0009,inset 0 2px 4px #fff9,0 0 0 2px #b98a35;position:absolute}
+.style-royal .token:after{content:'♛';font-size:1.05em;text-shadow:0 2px 3px #0008}
+.style-metal .token{border:3px solid #dce5f2;background:linear-gradient(145deg,#f4f7ff,#7c8ba5 48%,#27354d)!important;box-shadow:0 5px 9px #000a,inset 0 3px 5px #fff}
+.style-metal .token:after{content:'✦';color:#fff;text-shadow:0 1px 4px #17243b}
+.dice-gold .die{background:linear-gradient(145deg,#fff4bd 0%,#e6b84d 45%,#9b641c 100%);color:#4b2c08;border:2px solid #fff0b3;box-shadow:0 7px 0 #85551a,0 11px 18px #0005,inset 0 2px 5px #fff}
+.dice-neon .die{background:linear-gradient(145deg,#142b40,#071521);color:#8ffff8;border:2px solid #57fff0;box-shadow:0 0 9px #48fff0,0 0 22px #00cbbb,0 7px 0 #075b60}
+.dice-ruby .die{background:linear-gradient(145deg,#ffb4c1,#df315b 48%,#780d2c);color:#fff;border:2px solid #ffd3dd;box-shadow:0 7px 0 #650d27,0 10px 18px #0005,inset 0 2px 5px #fff9}
+.dice-crystal .die{background:linear-gradient(145deg,#fff,#c5f1ff 48%,#73b7d7);color:#164866;border:2px solid #fff;box-shadow:0 7px 0 #5792b0,0 10px 18px #0004,inset 0 2px 8px #fff}
+.dice-sapphire .die{background:linear-gradient(145deg,#b9e5ff,#287acb 48%,#092f70);color:#fff;border:2px solid #d7f1ff;box-shadow:0 7px 0 #082958,0 0 18px #399dff66,inset 0 2px 5px #fff}
+.dice-obsidian .die{background:linear-gradient(145deg,#596276,#171c2a 48%,#05070d);color:#f7d98b;border:2px solid #9aa6bb;box-shadow:0 7px 0 #03050a,0 10px 20px #0008,inset 0 2px 5px #fff6}
+.dice-pearl .die{background:linear-gradient(145deg,#fff,#e8e9f2 50%,#b9c2d4);color:#28334c;border:2px solid #fff;box-shadow:0 7px 0 #929db1,0 10px 18px #0004,inset 0 2px 6px #fff}
+.die{position:relative;overflow:hidden;border:2px solid #ffffffaa;transition:filter .2s,transform .2s,box-shadow .2s}
+.die:not(.used){filter:drop-shadow(0 2px 4px #0003)}
+.token{background-clip:padding-box}
 </style></head>
 <body><header><h1>♛ LUDO ROYALE</h1><div class="head-actions"><span id="offlineStatus" class="offline-status">آف لائن سپورٹ چیک ہو رہی ہے</span><button id="installBtn" class="hidden" type="button">⬇ انسٹال</button><button id="settingsBtn" type="button">⚙ سیٹنگز</button></div></header>
 <main class="wrap">
@@ -79,9 +111,9 @@ html{scroll-behavior:smooth}body{padding-bottom:env(safe-area-inset-bottom)}head
 </div><div id="seatConfig" class="seats"></div><button class="primary" id="startBtn" type="button">گیم شروع کریں</button></section>
 <section id="settingsPanel" class="panel hidden"><h2>گیم سیٹنگز</h2><div class="settings-grid">
 <label>کمپیوٹر کی مہارت<select id="aiDifficulty"><option value="easy">Easy — آسان</option><option value="hard">Hard — مشکل</option><option value="perfect">Perfect — بہترین حکمتِ عملی</option></select></label>
-<label>بورڈ تھیم<select id="boardTheme"><option value="classic">Classic</option><option value="midnight">Midnight</option></select></label>
-<label>ٹوکن اسٹائل<select id="tokenStyle"><option value="classic">Classic</option><option value="gem">Gem</option><option value="crown">Crown</option><option value="neon">Neon</option><option value="crystal">Crystal</option></select></label>
-<label>ڈائس اسٹائل<select id="diceStyle"><option value="ivory">Ivory</option><option value="gold">Gold</option><option value="neon">Neon</option><option value="ruby">Ruby</option><option value="crystal">Crystal</option></select></label>
+<label>بورڈ تھیم<select id="boardTheme"><option value="classic">Classic Royale</option><option value="midnight">Midnight Gold</option><option value="emerald">Emerald Palace</option><option value="ocean">Ocean Blue</option><option value="sunset">Royal Sunset</option><option value="marble">White Marble</option></select></label>
+<label>ٹوکن اسٹائل<select id="tokenStyle"><option value="classic">Classic 3D</option><option value="gem">Gem</option><option value="crown">Crown</option><option value="neon">Neon</option><option value="crystal">Crystal</option><option value="royal">Royal Gold</option><option value="metal">Metallic</option></select></label>
+<label>ڈائس اسٹائل<select id="diceStyle"><option value="ivory">Classic Ivory 3D</option><option value="gold">Gold Royale</option><option value="neon">Neon Glow</option><option value="ruby">Ruby Red</option><option value="crystal">Crystal Ice</option><option value="sapphire">Sapphire Blue</option><option value="obsidian">Obsidian Black</option><option value="pearl">Pearl White</option></select></label>
 <label>چال کا طریقہ<select id="moveRule"><option value="both">پہلے دونوں ڈائس، پھر اپنی مرضی کی ترتیب</option><option value="one">ایک ڈائس، پھر اگلا خودکار</option></select></label>
 <label>چھ آنے پر دوبارہ باری<select id="extraSix"><option value="yes">ہاں</option><option value="no">نہیں</option></select></label>
 <label>چار مسلسل چھ<select id="tripleSix"><option value="yes">باری خودکار ختم</option><option value="no">باری ختم نہ ہو</option></select></label>
@@ -105,7 +137,7 @@ const safe=[0,8,13,21,26,34,39,47];let hiddenWinner='fair',profilePlayer=-1,play
 const $=id=>document.getElementById(id);
 function loadSettings(){try{const saved=JSON.parse(localStorage.getItem('ludoSettings')||'{}');for(const k of Object.keys(settings)){const el=$(k);if(el&&saved[k]!==undefined&&[...el.options].some(o=>o.value===String(saved[k])))settings[k]=String(saved[k])}}catch{};for(const k of Object.keys(settings)){if($(k))$(k).value=settings[k]}}
 function saveSettings(){for(const k of Object.keys(settings))if($(k))settings[k]=$(k).value;try{localStorage.setItem('ludoSettings',JSON.stringify(settings))}catch(_){}applyStyles();applyMusic();$('settingsPanel').classList.add('hidden');$(settingsReturnPanel).classList.remove('hidden')}
-function applyStyles(){document.body.className='style-'+settings.tokenStyle+' dice-'+settings.diceStyle;const board=$('board');if(board)board.style.background=settings.boardTheme==='midnight'?'#24304a':'#f4f0e6'}
+function applyStyles(){document.body.className='style-'+settings.tokenStyle+' dice-'+settings.diceStyle+' board-'+settings.boardTheme;const board=$('board');if(board)board.style.background=''}
 function applyMusic(){if(!localAudio)return;if(settings.music==='local')localAudio.play().catch(()=>{});else localAudio.pause()}
 function playSound(kind='tap'){if(settings.sound!=='on')return;try{const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;const ctx=new AudioCtx(),osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.value=kind==='roll'?520:kind==='capture'?760:kind==='finish'?920:kind==='move'?620:440;gain.gain.setValueAtTime(.0001,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.08,ctx.currentTime+.012);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.16);osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.17);osc.onended=()=>ctx.close()}catch(_){}}
 function updateHiddenWinnerOptions(){const team=$('mode').value==='team';$('hiddenWinner').innerHTML=team?'<option value="fair">None — عام میچ</option><option value="teamA">Team A</option><option value="teamB">Team B</option>':'<option value="fair">None — عام میچ</option><option value="red">سرخ</option><option value="green">سبز</option><option value="yellow">پیلا</option><option value="blue">نیلا</option>';if(![...$('hiddenWinner').options].some(o=>o.value===hiddenWinner))hiddenWinner='fair';$('hiddenWinner').value=hiddenWinner}
