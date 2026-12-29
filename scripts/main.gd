@@ -113,7 +113,7 @@ class BoardView extends Control:
   for p in range(game.players.size()):
    for t in range(4):
     if game.players[p].tokens[t] == 57: continue
-    var cell := game.token_cell(p,t)
+    var cell: Vector2i = game.token_cell(p,t)
     var center := origin+(Vector2(cell)+Vector2(.5,.5))*tile
     var d := center.distance_to(point)
     if d < best: best=d; best_token=Vector2i(p,t)
@@ -444,7 +444,7 @@ func tokens_at_cell(cell: Vector2i) -> Array[Vector2i]:
 
 func _has_blockade_at(p: int, progress: int) -> bool:
  if progress<0 or progress>=52: return false
- var square:=(STARTS[p]+progress)%52
+ var square: int = (STARTS[p]+progress)%52
  for q in range(players.size()):
   if q==p: continue
   var stacked:=0
@@ -656,7 +656,7 @@ func _score_move(p: int,t: int,d: int) -> int:
  if old==-1: score+=350
  if nxt>=52: score+=250
  if nxt<52:
-  var square:=(STARTS[p]+nxt)%52
+  var square: int = (STARTS[p]+nxt)%52
   if square in SAFE: score+=180
   for q in range(players.size()):
    if q==p or (mode=="team" and players[q].team==players[p].team): continue
