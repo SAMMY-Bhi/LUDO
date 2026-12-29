@@ -80,6 +80,135 @@ class DieView extends Control:
   if selected:
    draw_rect(rect.grow(2),Color("#fff0a6"),false,4.0)
 
+
+class Die3DView extends SubViewportContainer:
+ signal die_pressed
+ var value: int = 0:
+  set(v):
+   value=v
+   _update_pips()
+ var selected: bool = false:
+  set(v):
+   selected=v
+   if selection_ring: selection_ring.visible=selected
+ var inactive: bool = true:
+  set(v):
+   inactive=v
+   if die_material: die_material.albedo_color=Color("#d8d0bf") if inactive else palette[0]
+ var palette: Array = [Color("#fff0b5"),Color("#b77a22"),Color("#55300d")]:
+  set(v):
+   palette=v
+   if die_material and not inactive: die_material.albedo_color=palette[0]
+   if pip_material: pip_material.albedo_color=palette[2]
+ var viewport_3d: SubViewport
+ var die_material: StandardMaterial3D
+ var pip_material: StandardMaterial3D
+ var selection_ring: MeshInstance3D
+ var pip_nodes: Array[MeshInstance3D]=[]
+ func _ready() -> void:
+  custom_minimum_size=Vector2(88,88)
+  mouse_filter=Control.MOUSE_FILTER_STOP
+  stretch=true
+  viewport_3d=SubViewport.new()
+  viewport_3d.size=Vector2i(240,240)
+  viewport_3d.render_target_update_mode=SubViewport.UPDATE_ALWAYS
+  viewport_3d.msaa_3d=Viewport.MSAA_4X
+  add_child(viewport_3d)
+  var root:=Node3D.new()
+  viewport_3d.add_child(root)
+  var env_node:=WorldEnvironment.new()
+  var env:=Environment.new()
+  env.background_mode=Environment.BG_COLOR
+  env.background_color=Color("#111827")
+  env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+  env.ambient_light_color=Color("#ffffff")
+  env.ambient_light_energy=.8
+  env_node.environment=env
+  root.add_child(env_node)
+  var camera:=Camera3D.new()
+  camera.projection=Camera3D.PROJECTION_ORTHOGONAL
+  camera.size=2.55
+  camera.position=Vector3(2.5,3.1,3.8)
+  camera.look_at(Vector3.ZERO,Vector3.UP)
+  root.add_child(camera)
+  camera.current=true
+  var light:=DirectionalLight3D.new()
+  light.rotation_degrees=Vector3(-48,-32,0)
+  light.light_energy=1.5
+  root.add_child(light)
+  die_material=StandardMaterial3D.new()
+  die_material.albedo_color=palette[0]
+  die_material.roughness=.22
+  die_material.metallic=.08
+  die_material.clearcoat_enabled=true
+  var cube:=MeshInstance3D.new()
+  var cube_mesh:=BoxMesh.new()
+  cube_mesh.size=Vector3.ONE*1.25
+  cube.mesh=cube_mesh
+  cube.material_override=die_material
+  cube.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+  root.add_child(cube)
+  pip_material=StandardMaterial3D.new()
+  pip_material.albedo_color=palette[2]
+  pip_material.roughness=.18
+  var layouts:Array=[
+   [],
+   [[0,0]],
+   [[-.28,-.28],[.28,.28]],
+   [[-.28,-.28],[0,0],[.28,.28]],
+   [[-.28,-.28],[.28,-.28],[-.28,.28],[.28,.28]],
+   [[-.28,-.28],[.28,-.28],[0,0],[-.28,.28],[.28,.28]],
+   [[-.28,-.3],[.28,-.3],[-.28,0],[.28,0],[-.28,.3],[.28,.3]]
+  ]
+  for i in range(6):
+   var pip:=MeshInstance3D.new()
+   var sphere:=SphereMesh.new()
+   sphere.radius=.105
+   sphere.height=.21
+   pip.mesh=sphere
+   pip.scale=Vector3(1,.42,1)
+   pip.material_override=pip_material
+   pip.position=Vector3(0,.635,0)
+   root.add_child(pip)
+   pip_nodes.append(pip)
+  selection_ring=MeshInstance3D.new()
+  var ring:=TorusMesh.new()
+  ring.inner_radius=.79
+  ring.outer_radius=.84
+  selection_ring.mesh=ring
+  var ring_mat:=StandardMaterial3D.new()
+  ring_mat.albedo_color=Color("#ffe08a")
+  ring_mat.emission_enabled=true
+  ring_mat.emission=Color("#d69d3c")
+  selection_ring.material_override=ring_mat
+  selection_ring.rotation_degrees.x=90
+  selection_ring.position.y=-.62
+  selection_ring.visible=false
+  root.add_child(selection_ring)
+  _update_pips()
+ func _update_pips() -> void:
+  if pip_nodes.is_empty(): return
+  var layouts:Array=[
+   [],
+   [[0,0]],
+   [[-.28,-.28],[.28,.28]],
+   [[-.28,-.28],[0,0],[.28,.28]],
+   [[-.28,-.28],[.28,-.28],[-.28,.28],[.28,.28]],
+   [[-.28,-.28],[.28,-.28],[0,0],[-.28,.28],[.28,.28]],
+   [[-.28,-.3],[.28,-.3],[-.28,0],[.28,0],[-.28,.3],[.28,.3]]
+  ]
+  var points:Array=layouts[clampi(value,0,6)]
+  for i in range(pip_nodes.size()):
+   pip_nodes[i].visible=i<points.size()
+   if i<points.size():
+    pip_nodes[i].position=Vector3(points[i][0],.635,points[i][1])
+ func _gui_input(event: InputEvent) -> void:
+  if inactive: return
+  if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
+   die_pressed.emit()
+  elif event is InputEventScreenTouch and event.pressed:
+   die_pressed.emit()
+
 class BoardView extends Control:
  var game
  func _draw() -> void:
@@ -385,7 +514,7 @@ var mode_option: OptionButton
 var seat_options: Array[OptionButton] = []
 var turn_label: Label
 var message_label: Label
-var dice_labels: Array[DieView] = []
+var dice_labels: Array[Die3DView] = []
 var roll_button: Button
 var profiles_box: HBoxContainer
 var settings_return := "setup"
@@ -515,7 +644,7 @@ func _build_game() -> void:
  dice_row.alignment=BoxContainer.ALIGNMENT_CENTER
  game_panel.add_child(dice_row)
  for i in range(2):
-  var d:=DieView.new()
+  var d:=Die3DView.new()
   d.custom_minimum_size=Vector2(88,88)
   var die_index:=dice_labels.size()
   d.die_pressed.connect(func(): _choose_die(die_index))
