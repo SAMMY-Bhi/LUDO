@@ -442,11 +442,31 @@ func tokens_at_cell(cell: Vector2i) -> Array[Vector2i]:
    if players[p].tokens[t]!=57 and token_cell(p,t)==cell: found.append(Vector2i(p,t))
  return found
 
+func _has_blockade_at(p: int, progress: int) -> bool:
+ if progress<0 or progress>=52: return false
+ var square:=(STARTS[p]+progress)%52
+ for q in range(players.size()):
+  if q==p: continue
+  var stacked:=0
+  for token_progress in players[q].tokens:
+   if token_progress>=0 and token_progress<52 and (STARTS[q]+token_progress)%52==square:
+    stacked+=1
+  if stacked>=2: return true
+ return false
+
 func legal_moves(p: int,d: int) -> Array[int]:
  var out:Array[int]=[]
  for t in range(4):
   var v:int=players[p].tokens[t]
-  if v<57 and ((v==-1 and d==6) or (v>=0 and v+d<=57)): out.append(t)
+  if v==-1 and d==6:
+   if not _has_blockade_at(p,0): out.append(t)
+  elif v>=0 and v+d<=57:
+   var blocked:=false
+   for step in range(1,d+1):
+    if v+step<52 and _has_blockade_at(p,v+step):
+     blocked=true
+     break
+   if not blocked: out.append(t)
  return out
 
 func on_token_tap(p: int,t: int) -> void:
@@ -546,15 +566,23 @@ func _capture(p: int,t: int) -> bool:
  if v<0 or v>=52: return false
  var square:=(STARTS[p]+v)%52
  if square in SAFE: return false
- var did:=false
+ var target_player:=-1
+ var target_token:=-1
+ var enemy_count:=0
  for q in range(players.size()):
   if q==p or players[q].left: continue
   if mode=="team" and players[q].team==players[p].team: continue
   for j in range(4):
    var x:int=players[q].tokens[j]
    if x>=0 and x<52 and (STARTS[q]+x)%52==square:
-    players[q].tokens[j]=-1; did=true
- return did
+    enemy_count+=1
+    target_player=q
+    target_token=j
+ # A pair of opposing pawns forms a blockade and cannot be captured.
+ if enemy_count==1:
+  players[target_player].tokens[target_token]=-1
+  return true
+ return false
 
 func _finish_turn() -> void:
  var got_six:=turn_had_six or 6 in dice
