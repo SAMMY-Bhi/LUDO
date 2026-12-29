@@ -33,6 +33,8 @@ jobs:
           mkdir -p /tmp/godot-templates
           unzip -q /tmp/godot-templates.tpz -d /tmp/godot-templates
           cp -R /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-33" "build-tools;33.0.2"
           JAVA_BIN="$(readlink -f "$(command -v java)")"
           JAVA_HOME="$(dirname "$(dirname "$JAVA_BIN")")"
           echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
