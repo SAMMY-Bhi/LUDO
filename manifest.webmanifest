@@ -1,13 +1,13 @@
 {
   "name": "LUDO Royale Offline",
   "short_name": "LUDO Royale",
-  "description": "Offline local LUDO game",
+  "description": "A local offline LUDO game. No account or internet needed after the first install.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#10172b",
-  "theme_color": "#10172b",
+  "background_color": "#080d1c",
+  "theme_color": "#080d1c",
   "icons": [
     {"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}
   ]
