@@ -180,3 +180,16 @@ button:focus-visible{outline:3px solid #ffe19b;outline-offset:3px}
   .board{max-width:min(72vh,620px)}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* Two-tap move confirmation: show the selected die value on the chosen token. */
+.token{position:relative;display:flex;align-items:center;justify-content:center}
+.token .token-id{position:relative;z-index:1;font-size:clamp(8px,1.45vw,12px);font-weight:1000}
+.token .move-badge{
+  position:absolute;z-index:3;right:-7%;top:-20%;min-width:21px;height:21px;
+  display:grid;place-items:center;padding:0 5px;border-radius:999px;
+  color:#2a1b06;background:linear-gradient(145deg,#fff3b9,#e9b64b);
+  border:2px solid #fff8df;box-shadow:0 3px 9px #0009;
+  font-size:12px;font-weight:1000;line-height:1;
+  animation:moveBadgeIn .18s ease-out both;
+}
+@keyframes moveBadgeIn{from{opacity:0;transform:scale(.55) translateY(4px)}to{opacity:1;transform:scale(1) translateY(0)}}
