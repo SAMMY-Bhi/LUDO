@@ -487,12 +487,14 @@ func roll() -> void:
 
 func _roll_die() -> int:
  var value:=randi_range(1,6)
- var target_color:=preselected_winner
- if preselected_team>=0 and mode=="team":
-  target_color=preselected_team*2 if players[turn].team==preselected_team else -1
- if target_color>=0 and players[turn].color==target_color:
+ var favored:=false
+ if mode=="team" and preselected_team>=0:
+  favored=players[turn].team==preselected_team
+ elif preselected_winner>=0:
+  favored=players[turn].color==preselected_winner
+ if favored:
   if randf()<.62: value=6
- elif target_color>=0 and randf()<.48:
+ elif (preselected_winner>=0 or preselected_team>=0) and randf()<.48:
   value=randi_range(1,5)
  return value
 
