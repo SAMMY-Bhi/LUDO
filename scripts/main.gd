@@ -377,6 +377,41 @@ func _play_sound(kind: String="tap") -> void:
  player.finished.connect(player.queue_free)
  player.play()
 
+func _apply_dice_style() -> void:
+ var palettes := [[Color("#fff0b5"),Color("#b77a22"),Color("#55300d")],[Color("#e5f8ff"),Color("#78b5d3"),Color("#164766")],[Color("#ffc2d0"),Color("#d62d58"),Color("#650d27")],[Color("#bfe6ff"),Color("#287acb"),Color("#082f70")],[Color("#687286"),Color("#171c2a"),Color("#05070d")]]
+ var palette:Array = palettes[clampi(int(settings.dice_style),0,4)]
+ for label in dice_labels:
+  var style:=StyleBoxFlat.new()
+  style.bg_color=palette[1]
+  style.border_color=palette[0]
+  style.set_border_width_all(3)
+  style.set_corner_radius_all(17)
+  style.shadow_color=Color(0,0,0,.45)
+  style.shadow_size=8
+  label.add_theme_stylebox_override("normal",style)
+  label.add_theme_color_override("font_color",palette[2])
+
+func _play_sound(kind: String="tap") -> void:
+ if not settings.sound: return
+ var rate:=22050
+ var freq:=520.0 if kind=="roll" else (820.0 if kind=="capture" else (960.0 if kind=="finish" else 650.0))
+ var wav:=AudioStreamWAV.new()
+ wav.format=AudioStreamWAV.FORMAT_16_BITS
+ wav.mix_rate=rate
+ wav.stereo=false
+ var bytes:=PackedByteArray()
+ for i in range(int(rate*.11)):
+  var envelope:=1.0-float(i)/float(rate*.11)
+  var sample:=int(sin(TAU*freq*float(i)/rate)*9000.0*envelope)
+  bytes.append(sample & 255)
+  bytes.append((sample >> 8) & 255)
+ wav.data=bytes
+ var player:=AudioStreamPlayer.new()
+ player.stream=wav
+ add_child(player)
+ player.finished.connect(player.queue_free)
+ player.play()
+
 func _apply_theme() -> void:
  var palettes := [
   COLORS,
@@ -587,6 +622,7 @@ func _score_move(p: int,t: int,d: int) -> int:
 
 func _render() -> void:
  if not is_instance_valid(board): return
+ _apply_dice_style()
  _apply_dice_style()
  board.queue_redraw()
  turn_label.text="باری: "+COLOR_NAMES[players[turn].color] if not players.is_empty() else "باری"
