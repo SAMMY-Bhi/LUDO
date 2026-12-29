@@ -125,6 +125,7 @@ var dice: Array[int] = []
 var used: Array[bool] = []
 var selected_die := 0
 var pending_dice := 0
+var rolling := false
 var consecutive_sixes := 0
 var turn_had_six := false
 var game_over := false
@@ -459,10 +460,24 @@ func on_token_tap(p: int,t: int) -> void:
   _message("منتخب ٹوکن دوبارہ دبائیں، یہ چال مکمل کرے گا۔")
   board.queue_redraw()
 
+func _animate_dice_roll() -> void:
+ for frame in range(9):
+  for i in range(dice_labels.size()):
+   if i==0 or int(settings.dice_count)==2:
+    dice_labels[i].text=_die_face(randi_range(1,6))
+  await get_tree().create_timer(.055).timeout
+
 func roll() -> void:
- if game_over or not dice.is_empty() or pending_dice>0: return
+ if game_over or rolling or not dice.is_empty() or pending_dice!=0: return
+ rolling=true
+ pending_dice=-1
  armed_token=Vector2i(-1,-1); turn_had_six=false
+ roll_button.disabled=true
  _play_sound("roll")
+ await _animate_dice_roll()
+ rolling=false
+ pending_dice=0
+ if game_over: return
  var count:int=int(settings.dice_count)
  if count==2 and settings.dice_mode=="together":
   dice=[_roll_die(),_roll_die()]; used=[false,false]
@@ -643,7 +658,7 @@ func _render() -> void:
   dice_labels[i].add_theme_color_override("font_color",Color("#f5d078") if i==selected_die else Color("#ffffff"))
   dice_labels[i].disabled=(i>=dice.size() or used[i])
   dice_labels[i].visible=(i==0 or int(settings.dice_count)==2)
- roll_button.disabled=game_over or not dice.is_empty() or pending_dice>0
+ roll_button.disabled=game_over or rolling or not dice.is_empty() or pending_dice!=0
  roll_button.text="ڈائس رول" if dice.is_empty() else "چال منتخب کریں"
 
 func _choose_die(i: int) -> void:
