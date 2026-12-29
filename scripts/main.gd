@@ -296,11 +296,11 @@ func _build_settings_panel() -> void:
  settings_panel.add_child(_label("ٹوکن اسٹائل"))
  var ts := _option(["Classic 3D","Crystal","Royal","Neon"],int(settings.token_style))
  settings_panel.add_child(ts)
- ts.item_selected.connect(func(i): settings.token_style=i; board.queue_redraw())
+ ts.item_selected.connect(func(i): settings.token_style=i; _save_settings(); board.queue_redraw())
  settings_panel.add_child(_label("ڈائس اسٹائل"))
  var ds := _option(["Gold 3D","Crystal","Ruby","Sapphire","Obsidian"],int(settings.dice_style))
  settings_panel.add_child(ds)
- ds.item_selected.connect(func(i): settings.dice_style=i; _render())
+ ds.item_selected.connect(func(i): settings.dice_style=i; _save_settings(); _render())
  var diff := _option(["Easy","Hard","Perfect"],["easy","hard","perfect"].find(settings.difficulty))
  settings_panel.add_child(_label("کمپیوٹر کی سطح"))
  settings_panel.add_child(diff)
@@ -311,7 +311,7 @@ func _build_settings_panel() -> void:
  settings_panel.add_child(extra)
  extra.toggled.connect(func(v): settings.extra_six=v; _save_settings())
  var triple := CheckButton.new()
- triple.text="چار مسلسل چھ پر باری ختم"
+ triple.text="تین مسلسل چھ پر باری ختم"
  triple.button_pressed=settings.triple_six
  settings_panel.add_child(triple)
  triple.toggled.connect(func(v): settings.triple_six=v; _save_settings())
@@ -341,6 +341,41 @@ func _save_settings() -> void:
  var cfg:=ConfigFile.new()
  for k in settings.keys(): cfg.set_value("game",k,settings[k])
  cfg.save("user://settings.cfg")
+
+func _apply_dice_style() -> void:
+ var palettes := [[Color("#fff0b5"),Color("#b77a22"),Color("#55300d")],[Color("#e5f8ff"),Color("#78b5d3"),Color("#164766")],[Color("#ffc2d0"),Color("#d62d58"),Color("#650d27")],[Color("#bfe6ff"),Color("#287acb"),Color("#082f70")],[Color("#687286"),Color("#171c2a"),Color("#05070d")]]
+ var palette:Array = palettes[clampi(int(settings.dice_style),0,4)]
+ for label in dice_labels:
+  var style:=StyleBoxFlat.new()
+  style.bg_color=palette[1]
+  style.border_color=palette[0]
+  style.set_border_width_all(3)
+  style.set_corner_radius_all(17)
+  style.shadow_color=Color(0,0,0,.45)
+  style.shadow_size=8
+  label.add_theme_stylebox_override("normal",style)
+  label.add_theme_color_override("font_color",palette[2])
+
+func _play_sound(kind: String="tap") -> void:
+ if not settings.sound: return
+ var rate:=22050
+ var freq:=520.0 if kind=="roll" else (820.0 if kind=="capture" else (960.0 if kind=="finish" else 650.0))
+ var wav:=AudioStreamWAV.new()
+ wav.format=AudioStreamWAV.FORMAT_16_BITS
+ wav.mix_rate=rate
+ wav.stereo=false
+ var bytes:=PackedByteArray()
+ for i in range(int(rate*.11)):
+  var envelope:=1.0-float(i)/float(rate*.11)
+  var sample:=int(sin(TAU*freq*float(i)/rate)*9000.0*envelope)
+  bytes.append(sample & 255)
+  bytes.append((sample >> 8) & 255)
+ wav.data=bytes
+ var player:=AudioStreamPlayer.new()
+ player.stream=wav
+ add_child(player)
+ player.finished.connect(player.queue_free)
+ player.play()
 
 func _apply_theme() -> void:
  var palettes := [
@@ -402,6 +437,7 @@ func on_token_tap(p: int,t: int) -> void:
 func roll() -> void:
  if game_over or not dice.is_empty() or pending_dice>0: return
  armed_token=Vector2i(-1,-1); turn_had_six=false
+ _play_sound("roll")
  var count:int=int(settings.dice_count)
  if count==2 and settings.dice_mode=="together":
   dice=[_roll_die(),_roll_die()]; used=[false,false]
@@ -416,9 +452,12 @@ func roll() -> void:
 
 func _roll_die() -> int:
  var value:=randi_range(1,6)
- if preselected_winner>=0 and players[turn].color==preselected_winner:
-  if randf()<.38: value=6
- elif preselected_winner>=0 and randf()<.38:
+ var target_color:=preselected_winner
+ if preselected_team>=0 and mode=="team":
+  target_color=preselected_team*2 if players[turn].team==preselected_team else -1
+ if target_color>=0 and players[turn].color==target_color:
+  if randf()<.62: value=6
+ elif target_color>=0 and randf()<.48:
   value=randi_range(1,5)
  return value
 
@@ -426,7 +465,7 @@ func _register_dice(values: Array) -> bool:
  for v in values:
   if v==6: consecutive_sixes+=1; turn_had_six=true
   else: consecutive_sixes=0
-  if settings.triple_six and consecutive_sixes>=4:
+  if settings.triple_six and consecutive_sixes>=3:
    dice.clear(); used.clear(); pending_dice=0; consecutive_sixes=0
    _next_turn(); _message("چار مسلسل چھ آنے پر باری ختم ہوگئی۔")
    return false
@@ -444,7 +483,10 @@ func _move_token(p: int,t: int) -> void:
  players[p].tokens[t]=0 if old==-1 else old+d
  used[selected_die]=true; armed_token=Vector2i(-1,-1)
  var captured:=_capture(p,t)
+ _play_sound("move")
+ if captured: _play_sound("capture")
  if players[p].tokens[t]==57:
+  _play_sound("finish")
   players[p].finished+=1
   _message(COLOR_NAMES[p]+" کا ٹوکن گھر پہنچ گیا!")
  elif captured: _message("مخالف کا ٹوکن واپس گھر بھیج دیا!")
@@ -545,9 +587,10 @@ func _score_move(p: int,t: int,d: int) -> int:
 
 func _render() -> void:
  if not is_instance_valid(board): return
+ _apply_dice_style()
  board.queue_redraw()
  turn_label.text="باری: "+COLOR_NAMES[players[turn].color] if not players.is_empty() else "باری"
- profiles_box.queue_free_children()
+ for old_child in profiles_box.get_children(): old_child.queue_free()
  for i in range(players.size()):
   var b:=Button.new()
   b.text=COLOR_NAMES[i]+"  "+str(players[i].finished)+"/4"
