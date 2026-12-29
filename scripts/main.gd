@@ -67,10 +67,16 @@ class BoardView extends Control:
      var offsets := [Vector2(-.16,-.16),Vector2(.16,-.16),Vector2(-.16,.16),Vector2(.16,.16)]
      pos += offsets[idx%4]*tile
     var rad := tile*.32
+    if int(game.settings.token_style)==3:
+     draw_circle(pos,rad*1.42,Color("#32eaff"))
     draw_circle(pos+Vector2(0,tile*.055),rad*1.12,Color(0,0,0,.28))
     draw_circle(pos,rad,game.theme_colors[p].darkened(.24))
     draw_circle(pos-Vector2(rad*.18,rad*.2),rad*.78,game.theme_colors[p].lightened(.28))
     draw_circle(pos-Vector2(rad*.2,rad*.28),rad*.24,Color(1,1,1,.45))
+    if int(game.settings.token_style)==1:
+     draw_arc(pos,rad*1.02,0,TAU,32,Color("#d9f8ff"),maxf(1.5,tile*.045),true)
+    elif int(game.settings.token_style)==2:
+     draw_string(ThemeDB.fallback_font,pos+Vector2(-tile*.16,tile*.12),"♛",HORIZONTAL_ALIGNMENT_CENTER,tile*.32,int(tile*.3),Color("#ffe8a0"))
     if game.armed_token == Vector2i(p,t):
      draw_arc(pos,rad*1.35,0,TAU,40,Color("#ffd66c"),maxf(2,tile*.07),true)
     draw_string(ThemeDB.fallback_font,pos+Vector2(-tile*.11,tile*.12),str(t+1),HORIZONTAL_ALIGNMENT_CENTER,tile*.22,int(tile*.22),Color("#ffffff"))
@@ -128,7 +134,7 @@ var mode_option: OptionButton
 var seat_options: Array[OptionButton] = []
 var turn_label: Label
 var message_label: Label
-var dice_labels: Array[Label] = []
+var dice_labels: Array[Button] = []
 var roll_button: Button
 var profiles_box: HBoxContainer
 var settings_return := "setup"
@@ -258,9 +264,11 @@ func _build_game() -> void:
  dice_row.alignment=BoxContainer.ALIGNMENT_CENTER
  game_panel.add_child(dice_row)
  for i in range(2):
-  var d := _label("⚄",34)
-  d.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+  var d := Button.new()
+  d.text="⚄"
   d.custom_minimum_size=Vector2(76,68)
+  d.add_theme_font_size_override("font_size",34)
+  d.disabled=true
   dice_labels.append(d)
   dice_row.add_child(d)
  roll_button=_button("🎲 ڈائس رول",true)
@@ -354,6 +362,7 @@ func _apply_dice_style() -> void:
   style.shadow_color=Color(0,0,0,.45)
   style.shadow_size=8
   label.add_theme_stylebox_override("normal",style)
+  label.add_theme_stylebox_override("disabled",style)
   label.add_theme_color_override("font_color",palette[2])
 
 func _play_sound(kind: String="tap") -> void:
@@ -649,10 +658,25 @@ func _message(value: String) -> void:
  _render()
 
 func _show_profile(i: int) -> void:
- var dialog:=AcceptDialog.new()
- dialog.title="کھلاڑی کا پروفائل"
- dialog.dialog_text=COLOR_NAMES[i]+"\n"+("کمپیوٹر" if players[i].type=="ai" else "انسان")+"\nگھر پہنچے ٹوکن: "+str(players[i].finished)+"/4
- add_child(dialog); dialog.popup_centered()
+ var popup:=PopupPanel.new()
+ var box:=VBoxContainer.new()
+ box.custom_minimum_size=Vector2(260,0)
+ box.add_theme_constant_override("separation",10)
+ box.add_child(_label(COLOR_NAMES[i]+" — پروفائل",20))
+ box.add_child(_label(("کمپیوٹر" if players[i].type=="ai" else "انسان")+" • گھر پہنچے ٹوکن: "+str(players[i].finished)+"/4",14))
+ if players[i].type=="human":
+  var switch_btn:=_button("کمپیوٹر کو کنٹرول دیں",true)
+  switch_btn.pressed.connect(func(): players[i].type="ai"; popup.hide(); _render(); if i==turn: _ai_turn())
+  box.add_child(switch_btn)
+ var leave_btn:=_button("کھلاڑی میچ چھوڑے",false)
+ leave_btn.pressed.connect(func(): players[i].left=true; popup.hide(); if i==turn: _next_turn(); _render())
+ box.add_child(leave_btn)
+ var close_btn:=_button("بند کریں",false)
+ close_btn.pressed.connect(func(): popup.hide())
+ box.add_child(close_btn)
+ popup.add_child(box)
+ add_child(popup)
+ popup.popup_centered()
 
 func _input(event: InputEvent) -> void:
  if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_S:
