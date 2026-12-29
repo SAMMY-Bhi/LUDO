@@ -34,7 +34,7 @@ jobs:
           }
           if (!html.includes('href="./native.css"')) throw new Error('Original game stylesheet is not linked');
           if (!fs.existsSync('native.css')) throw new Error('Original game stylesheet is missing');
-          if (!script.includes('function tokenArt(') || !script.includes('function face(n)')) throw new Error('Original SVG pawn or dice renderer missing');
+          if (!match[1].includes('function tokenArt(') || !match[1].includes('function face(n)')) throw new Error('Original SVG pawn or dice renderer missing');
           console.log('LUDO validation passed: game JS, SVG game pieces, offline worker, manifest and app markup.');
           NODE
           node --test tests/game-rules.test.cjs
