@@ -64,8 +64,9 @@ button:not(:disabled):active{transform:translateY(1px)}
 @media(max-width:820px){.game{grid-template-columns:1fr}.board{width:min(100%,650px);margin:auto}.side{grid-template-columns:repeat(2,minmax(0,1fr))}.side .panel:first-child{grid-column:1/-1}}
 @media(max-width:520px){header{padding:11px 14px}.wrap{padding:12px 10px 28px}.game{gap:10px}.side{grid-template-columns:1fr}.side .panel:first-child{grid-column:auto}.board{border-width:6px;border-radius:16px}.profiles{grid-template-columns:repeat(2,minmax(0,1fr))}.profile-chip{padding:9px}.die{width:56px;height:56px}#startBtn{width:100%}}
 
+.head-actions{display:flex;align-items:center;gap:9px}.offline-status{font-size:11px;color:#b9e8d1;border:1px solid #56c99b55;background:#10332999;padding:7px 10px;border-radius:999px;white-space:nowrap}@media(max-width:520px){.head-actions{gap:6px}.offline-status{font-size:10px;padding:6px 7px}header h1{font-size:17px}}
 </style></head>
-<body><header><h1>♛ LUDO ROYALE</h1><button id="settingsBtn">⚙ سیٹنگز</button></header>
+<body><header><h1>♛ LUDO ROYALE</h1><div class="head-actions"><span id="offlineStatus" class="offline-status">آف لائن سپورٹ چیک ہو رہی ہے</span><button id="settingsBtn">⚙ سیٹنگز</button></div></header>
 <main class="wrap">
 <section id="setupPanel" class="panel"><h2>نیا میچ</h2><div class="setup">
 <label class="field">کھلاڑیوں کی تعداد<select id="playerCount"><option>2</option><option>3</option><option selected>4</option></select></label>
@@ -141,5 +142,6 @@ document.addEventListener('keydown',e=>{if(e.key.toLowerCase()!=='s'||e.repeat)r
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('adminOverlay').classList.add('hidden')});
 
 loadSettings();applyStyles();setupSeats();
-if('serviceWorker' in navigator && location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+async function initOfflineSupport(){const badge=$('offlineStatus');if(!badge)return;if(!('serviceWorker' in navigator)||location.protocol==='file:'){badge.textContent='آف لائن انسٹالیشن دستیاب نہیں';badge.style.color='#ffd18a';return}try{await navigator.serviceWorker.register('./sw.js');await navigator.serviceWorker.ready;try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch(_){}badge.textContent='آف لائن سپورٹ فعال';badge.title='ضروری گیم فائلیں اس ڈیوائس میں کیش کی جا سکتی ہیں۔';}catch(_){badge.textContent='آف لائن سیٹ اپ دوبارہ درکار';badge.style.color='#ffd18a'}}
+window.addEventListener('load',initOfflineSupport);
 </script></body></html>
