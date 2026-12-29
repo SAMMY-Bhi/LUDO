@@ -24,6 +24,26 @@ jobs:
           test -f scenes/main.tscn
           test -f scripts/main.gd
           mkdir -p build
+      - name: Install Android export templates and signing key
+        run: |
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable" "$HOME/.android" "$HOME/.config/godot"
+          curl -L --fail --silent --show-error https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz -o /tmp/godot-templates.tpz
+          mkdir -p /tmp/godot-templates
+          unzip -q /tmp/godot-templates.tpz -d /tmp/godot-templates
+          cp -R /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
+          JAVA_BIN="$(readlink -f "$(command -v java)")"
+          JAVA_HOME="$(dirname "$(dirname "$JAVA_BIN")")"
+          echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+          keytool -genkeypair -noprompt -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android -alias androiddebugkey -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "/usr/lib/android-sdk"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOF
+      - name: Parse-check Godot game script
+        run: godot --headless --path . --script res://tests/validate.gd
       - name: Build Android APK
         run: godot --headless --path . --editor --quit
       - name: Export debug APK
