@@ -28,23 +28,83 @@ const HOME_SLOTS := [
  [Vector2i(10,2),Vector2i(10,4),Vector2i(12,2),Vector2i(12,4)]
 ]
 
+class DieView extends Control:
+ signal die_pressed
+ var value := 0
+ var selected := false
+ var inactive := true
+ var palette := [Color("#fff0b5"),Color("#b77a22"),Color("#55300d")]
+ func _ready() -> void:
+  custom_minimum_size=Vector2(88,88)
+  mouse_filter=Control.MOUSE_FILTER_STOP
+ func _gui_input(event: InputEvent) -> void:
+  if inactive: return
+  if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
+   die_pressed.emit()
+  elif event is InputEventScreenTouch and event.pressed:
+   die_pressed.emit()
+ func _pip(points: Array, center: Vector2, radius: float) -> void:
+  for point in points:
+   var p: Vector2=center+Vector2(point[0],point[1])*radius
+   draw_circle(p+Vector2(0,1.2),radius*.19,Color(0,0,0,.24))
+   draw_circle(p,radius*.17,palette[2])
+   draw_circle(p+Vector2(-radius*.035,-radius*.045),radius*.055,palette[0].lightened(.2))
+ func _draw() -> void:
+  var side:=minf(size.x,size.y)*.78
+  var origin: Vector2=(size-Vector2(side,side))*.5
+  var rect:=Rect2(origin,Vector2(side,side))
+  draw_set_transform(Vector2(0,3),0,Vector2.ONE)
+  draw_rect(rect,Color(0,0,0,.34),true,10)
+  draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
+  var corner:=side*.18
+  var face:=Color("#f4e6c8") if inactive else palette[0]
+  var bevel:=Color("#ffffff").lerp(face,.48)
+  var shadow:=palette[2]
+  var main:=PackedVector2Array([origin+Vector2(corner,0),origin+Vector2(side-corner,0),origin+Vector2(side,corner),origin+Vector2(side,side-corner),origin+Vector2(side-corner,side),origin+Vector2(corner,side),origin+Vector2(0,side-corner),origin+Vector2(0,corner)])
+  draw_colored_polygon(main,shadow)
+  var inner:=rect.grow(-side*.055)
+  draw_rect(inner,face,true,corner*.72)
+  draw_rect(inner,bevel,false,2.0)
+  var pip_r:=side*.18
+  var layouts: Array = [
+   [],
+   [[0,0]],
+   [[-.58,-.58],[.58,.58]],
+   [[-.58,-.58],[0,0],[.58,.58]],
+   [[-.58,-.58],[.58,-.58],[-.58,.58],[.58,.58]],
+   [[-.58,-.58],[.58,-.58],[0,0],[-.58,.58],[.58,.58]],
+   [[-.58,-.62],[.58,-.62],[-.58,0],[.58,0],[-.58,.62],[.58,.62]]
+  ]
+  if value>=1 and value<=6:
+   _pip(layouts[value],origin+Vector2(side*.5,side*.5),pip_r)
+  if selected:
+   draw_rect(rect.grow(2),Color("#fff0a6"),false,4.0)
+
 class BoardView extends Control:
  var game
  func _draw() -> void:
-  var side := minf(size.x, size.y)
+  var side := minf(size.x, size.y)*.94
   var tile := side / 15.0
   var origin := (size - Vector2(side, side)) * 0.5
+  draw_rect(Rect2(origin-Vector2(tile*.32,tile*.32),Vector2(side+tile*.64,side+tile*.64)),Color("#171c2b"))
+  draw_rect(Rect2(origin-Vector2(tile*.23,tile*.23),Vector2(side+tile*.46,side+tile*.46)),Color("#c99a4e"))
+  draw_rect(Rect2(origin-Vector2(tile*.12,tile*.12),Vector2(side+tile*.24,side+tile*.24)),Color("#f4e6c9"))
   draw_rect(Rect2(origin, Vector2(side, side)), Color("#e9e7df"))
   var home_rects := [Rect2(0,0,6,6),Rect2(9,0,6,6),Rect2(9,9,6,6),Rect2(0,9,6,6)]
   for i in range(4):
    var r: Rect2 = home_rects[i]
-   draw_rect(Rect2(origin + Vector2(r.position.x,r.position.y)*tile, r.size*tile), game.theme_colors[i])
+   var home := Rect2(origin + Vector2(r.position.x,r.position.y)*tile, r.size*tile)
+   draw_rect(home.grow(tile*.045),Color("#5d4328"))
+   draw_rect(home,game.theme_colors[i])
+   draw_rect(home.grow(-tile*.12),game.theme_colors[i].lightened(.1),false,maxf(1.5,tile*.055))
    var inner := Rect2(origin + Vector2(r.position.x+1,r.position.y+1)*tile, Vector2(4,4)*tile)
    draw_rect(inner, Color("#f8f7f0"))
    for slot in HOME_SLOTS[i]:
     var c := origin + (Vector2(slot)+Vector2(0.5,0.5))*tile
-    draw_circle(c, tile*0.36, Color("#d5d5d2"))
-    draw_circle(c, tile*0.29, Color("#ffffff"))
+    draw_circle(c+Vector2(0,tile*.035),tile*.39,Color(0,0,0,.24))
+    draw_circle(c,tile*.36,Color("#b99b70"))
+    draw_circle(c,tile*.30,Color("#fffaf0"))
+    draw_arc(c,tile*.30,0,TAU,36,game.theme_colors[i].darkened(.18),maxf(1,tile*.035),true)
   for i in range(PATH.size()):
    _cell(origin + (Vector2(PATH[i]))*tile, tile, Color("#fffdf7"))
    if i in SAFE:
@@ -70,7 +130,8 @@ class BoardView extends Control:
     _draw_pawn(pos,rad,game.theme_colors[p],int(game.settings.token_style),t+1)
     if game.armed_token == Vector2i(p,t):
      draw_arc(pos,rad*1.58,0,TAU,48,Color("#ffe08a"),maxf(2,tile*.065),true)
-  draw_rect(Rect2(origin,Vector2(side,side)),Color("#b88d4b"),false,maxf(2,tile*.12))
+  draw_rect(Rect2(origin,Vector2(side,side)),Color("#6d4a27"),false,maxf(2,tile*.12))
+  draw_rect(Rect2(origin+Vector2(tile*.07,tile*.07),Vector2(side-tile*.14,side-tile*.14)),Color("#f8dfaa"),false,maxf(1,tile*.025))
  func _draw_pawn(pos: Vector2, rad: float, tint: Color, style: int, number: int) -> void:
   # Soft ground shadow and a raised, tapered pawn body.
   draw_set_transform(pos+Vector2(0,rad*.78),0,Vector2(1.0,.34))
@@ -93,8 +154,12 @@ class BoardView extends Control:
    draw_arc(pos+Vector2(0,-rad*.57),rad*.72,0,TAU,40,Color("#55efff"),maxf(2,rad*.16),true)
   draw_string(ThemeDB.fallback_font,pos+Vector2(-rad*.18,rad*.08),str(number),HORIZONTAL_ALIGNMENT_CENTER,rad*.36,int(rad*.43),Color("#ffffff"))
  func _cell(pos: Vector2, tile: float, fill: Color) -> void:
-  draw_rect(Rect2(pos+Vector2(1,1),Vector2(tile-2,tile-2)),fill)
-  draw_rect(Rect2(pos+Vector2(1,1),Vector2(tile-2,tile-2)),Color("#36445a"),false,1.0)
+  var outer:=Rect2(pos+Vector2(tile*.025,tile*.025),Vector2(tile*.95,tile*.95))
+  draw_rect(outer,Color("#aa9878"))
+  var inner:=outer.grow(-tile*.055)
+  draw_rect(inner,fill)
+  draw_rect(inner,fill.lightened(.18),false,maxf(1,tile*.035))
+  draw_line(inner.position+Vector2(tile*.08,tile*.08),inner.position+Vector2(inner.size.x-tile*.08,tile*.08),Color(1,1,1,.55),maxf(1,tile*.025))
  func _draw_center(origin: Vector2,tile: float) -> void:
   var center := origin+Vector2(7.5,7.5)*tile
   var half := tile*1.5
@@ -143,7 +208,7 @@ var mode_option: OptionButton
 var seat_options: Array[OptionButton] = []
 var turn_label: Label
 var message_label: Label
-var dice_labels: Array[Button] = []
+var dice_labels: Array[DieView] = []
 var roll_button: Button
 var profiles_box: HBoxContainer
 var settings_return := "setup"
@@ -273,13 +338,10 @@ func _build_game() -> void:
  dice_row.alignment=BoxContainer.ALIGNMENT_CENTER
  game_panel.add_child(dice_row)
  for i in range(2):
-  var d := Button.new()
-  d.text="⚄"
-  d.custom_minimum_size=Vector2(76,68)
-  d.add_theme_font_size_override("font_size",42)
-  d.disabled=true
+  var d:=DieView.new()
+  d.custom_minimum_size=Vector2(88,88)
   var die_index:=dice_labels.size()
-  d.pressed.connect(func(): _choose_die(die_index))
+  d.die_pressed.connect(func(): _choose_die(die_index))
   dice_labels.append(d)
   dice_row.add_child(d)
  roll_button=_button("🎲 ڈائس رول",true)
@@ -362,19 +424,11 @@ func _save_settings() -> void:
  cfg.save("user://settings.cfg")
 
 func _apply_dice_style() -> void:
- var palettes := [[Color("#fff0b5"),Color("#b77a22"),Color("#55300d")],[Color("#e5f8ff"),Color("#78b5d3"),Color("#164766")],[Color("#ffc2d0"),Color("#d62d58"),Color("#650d27")],[Color("#bfe6ff"),Color("#287acb"),Color("#082f70")],[Color("#687286"),Color("#171c2a"),Color("#05070d")]]
+ var palettes := [[Color("#fff0b5"),Color("#b77a22"),Color("#55300d")],[Color("#e5f8ff"),Color("#78b5d3"),Color("#164766")],[Color("#ffc2d0"),Color("#d62d58"),Color("#650d27")],[Color("#bfe6ff"),Color("#287acb"),Color("#082f70")],[Color("#d7deeb"),Color("#303849"),Color("#090d16")]]
  var palette:Array = palettes[clampi(int(settings.dice_style),0,4)]
  for label in dice_labels:
-  var style:=StyleBoxFlat.new()
-  style.bg_color=palette[1]
-  style.border_color=palette[0]
-  style.set_border_width_all(3)
-  style.set_corner_radius_all(17)
-  style.shadow_color=Color(0,0,0,.45)
-  style.shadow_size=8
-  label.add_theme_stylebox_override("normal",style)
-  label.add_theme_stylebox_override("disabled",style)
-  label.add_theme_color_override("font_color",palette[2])
+  label.palette=palette
+  label.queue_redraw()
 
 func _play_sound(kind: String="tap") -> void:
  if not settings.sound: return
@@ -481,7 +535,7 @@ func _animate_dice_roll() -> void:
  for frame in range(9):
   for i in range(dice_labels.size()):
    if i==0 or int(settings.dice_count)==2:
-    dice_labels[i].text=_die_face(randi_range(1,6))
+    dice_labels[i].value=randi_range(1,6); dice_labels[i].queue_redraw()
   await get_tree().create_timer(.055).timeout
 
 func roll() -> void:
@@ -670,10 +724,11 @@ func _render() -> void:
   b.pressed.connect(func(): _show_profile(i))
   profiles_box.add_child(b)
  for i in range(2):
-  dice_labels[i].text=(_die_face(dice[i]) if i<dice.size() else "⚄") if not dice.is_empty() else "⚄"
-  dice_labels[i].add_theme_color_override("font_color",Color("#f5d078") if i==selected_die else Color("#ffffff"))
-  dice_labels[i].disabled=(i>=dice.size() or used[i])
+  dice_labels[i].value=dice[i] if i<dice.size() else 0
+  dice_labels[i].selected=(i==selected_die and i<dice.size() and not used[i])
+  dice_labels[i].inactive=(i>=dice.size() or used[i])
   dice_labels[i].visible=(i==0 or int(settings.dice_count)==2)
+  dice_labels[i].queue_redraw()
  roll_button.disabled=game_over or rolling or not dice.is_empty() or pending_dice!=0
  roll_button.text="ڈائس رول" if dice.is_empty() else "چال منتخب کریں"
 
