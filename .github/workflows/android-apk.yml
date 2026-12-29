@@ -50,8 +50,13 @@ jobs:
         run: godot --headless --path . --script res://tests/validate.gd
       - name: Build Android APK
         run: godot --headless --path . --editor --quit
-      - name: Export debug APK
-        run: godot --headless --path . --export-debug "Android" build/LUDO-Royale.apk
+      - name: Diagnose Android export configuration and export APK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "JAVA_HOME=$JAVA_HOME"
+          test -d "$ANDROID_HOME/platforms/android-33"
+          test -d "$ANDROID_HOME/build-tools/33.0.2"
+          godot --headless --verbose --path . --export-debug "Android" build/LUDO-Royale.apk
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
