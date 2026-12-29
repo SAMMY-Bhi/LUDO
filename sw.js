@@ -1,10 +1,10 @@
 /* LUDO ROYALE — install once, play offline afterwards. */
-const CACHE_NAME = "ludo-royale-offline-v8";
+const CACHE_NAME = "ludo-royale-offline-v9";
 const CORE_FILES = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
-  "./premium.css",
+  "./native.css",
   "./icon.svg"
 ];
 
