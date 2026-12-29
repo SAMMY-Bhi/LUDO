@@ -504,7 +504,7 @@ var armed_token := Vector2i(-1,-1)
 var mode := "solo"
 var settings := {"dice_count":2,"dice_mode":"together","extra_six":true,"triple_six":true,"difficulty":"hard","sound":true,"board_theme":0,"token_style":0,"dice_style":0}
 var theme_colors := [COLORS[0],COLORS[1],COLORS[2],COLORS[3]]
-var board: BoardView
+var board: Board3DView
 var root_box: VBoxContainer
 var setup_panel: VBoxContainer
 var game_panel: VBoxContainer
