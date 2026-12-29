@@ -184,6 +184,183 @@ class BoardView extends Control:
     if d < best: best=d; best_token=Vector2i(p,t)
   if best_token.x>=0 and best < tile*.8: game.on_token_tap(best_token.x,best_token.y)
 
+
+class Board3DView extends SubViewportContainer:
+ var game
+ var viewport_3d: SubViewport
+ var camera_3d: Camera3D
+ var token_models: Array = []
+ var board_root: Node3D
+ func _ready() -> void:
+  stretch=true
+  mouse_filter=Control.MOUSE_FILTER_STOP
+  viewport_3d=SubViewport.new()
+  viewport_3d.size=Vector2i(900,900)
+  viewport_3d.render_target_update_mode=SubViewport.UPDATE_ALWAYS
+  viewport_3d.msaa_3d=Viewport.MSAA_4X
+  add_child(viewport_3d)
+  var world:=World3D.new()
+  viewport_3d.world_3d=world
+  board_root=Node3D.new()
+  viewport_3d.add_child(board_root)
+  var environment:=WorldEnvironment.new()
+  var env:=Environment.new()
+  env.background_mode=Environment.BG_COLOR
+  env.background_color=Color("#111827")
+  env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+  env.ambient_light_color=Color("#dce6ff")
+  env.ambient_light_energy=.7
+  env.tonemap_mode=Environment.TONE_MAPPER_FILMIC
+  environment.environment=env
+  board_root.add_child(environment)
+  camera_3d=Camera3D.new()
+  camera_3d.projection=Camera3D.PROJECTION_ORTHOGONAL
+  camera_3d.size=19.2
+  camera_3d.position=Vector3(0,19,20)
+  camera_3d.look_at(Vector3(0,0,0),Vector3.UP)
+  board_root.add_child(camera_3d)
+  camera_3d.current=true
+  var sun:=DirectionalLight3D.new()
+  sun.rotation_degrees=Vector3(-48,-28,0)
+  sun.light_energy=1.35
+  sun.shadow_enabled=true
+  board_root.add_child(sun)
+  _build_board()
+  _build_tokens()
+ func _material(color: Color, metallic: float=.05, roughness: float=.38) -> StandardMaterial3D:
+  var m:=StandardMaterial3D.new()
+  m.albedo_color=color
+  m.metallic=metallic
+  m.roughness=roughness
+  m.cull_mode=BaseMaterial3D.CULL_BACK
+  return m
+ func _box(parent: Node3D, position: Vector3, dimensions: Vector3, material: Material, bevel: bool=false) -> MeshInstance3D:
+  var mesh:=BoxMesh.new()
+  mesh.size=dimensions
+  var node:=MeshInstance3D.new()
+  node.mesh=mesh
+  node.material_override=material
+  node.position=position
+  node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+  parent.add_child(node)
+  return node
+ func _build_board() -> void:
+  var dark:=_material(Color("#111827"),.32,.28)
+  var gold:=_material(Color("#c99a4e"),.72,.22)
+  var cream:=_material(Color("#f5eddb"),.08,.48)
+  _box(board_root,Vector3(0,-.35,0),Vector3(15.8,.55,15.8),dark)
+  _box(board_root,Vector3(0,-.04,0),Vector3(15.55,.16,15.55),gold)
+  _box(board_root,Vector3(0,.06,0),Vector3(15.25,.12,15.25),cream)
+  for x in range(15):
+   for z in range(15):
+    var cell_mat:=_material(Color("#fffaf0"),.02,.58)
+    _box(board_root,Vector3(x-7,.15,z-7),Vector3(.96,.08,.96),cell_mat)
+  for p in range(4):
+   var tint: Color=game.theme_colors[p]
+   var home_mat:=_material(tint,.28,.3)
+   var home_center:=Vector3(-4.5,.23,-4.5)
+   if p==1: home_center=Vector3(4.5,.23,-4.5)
+   elif p==2: home_center=Vector3(4.5,.23,4.5)
+   elif p==3: home_center=Vector3(-4.5,.23,4.5)
+   _box(board_root,home_center,Vector3(5.95,.18,5.95),home_mat)
+   _box(board_root,home_center+Vector3(0,.13,0),Vector3(3.85,.12,3.85),_material(Color("#fffaf0"),.02,.5))
+   for slot in range(4):
+    var offsets=[Vector2(-1,-1),Vector2(1,-1),Vector2(-1,1),Vector2(1,1)]
+    var o:Vector2=offsets[slot]
+    _box(board_root,home_center+Vector3(o.x,.24,o.y),Vector3(1.18,.08,1.18),_material(tint.lightened(.35),.12,.4))
+  var lane_colors=[game.theme_colors[0],game.theme_colors[1],game.theme_colors[2],game.theme_colors[3]]
+  for i in range(4):
+   var lane:Array=game.LANES[i]
+   for cell in lane:
+    _box(board_root,Vector3(cell.x-7,.24,cell.y-7),Vector3(.94,.09,.94),_material(lane_colors[i].lightened(.25),.12,.42))
+  for cell in game.SAFE:
+   var v:Vector2i=game.PATH[cell]
+   _box(board_root,Vector3(v.x-7,.25,v.y-7),Vector3(.62,.1,.62),_material(Color("#d4a84f"),.5,.25))
+  _box(board_root,Vector3(0,.25,0),Vector3(2.85,.12,2.85),_material(Color("#d9c49a"),.28,.35))
+ func _make_piece(parent: Node3D, mesh: Mesh, y: float, mat: Material) -> void:
+  var node:=MeshInstance3D.new()
+  node.mesh=mesh
+  node.material_override=mat
+  node.position.y=y
+  node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+  parent.add_child(node)
+ func _make_pawn(color: Color) -> Node3D:
+  var pawn:=Node3D.new()
+  var dark_mat:=_material(color.darkened(.38),.55,.22)
+  var body_mat:=_material(color,.48,.2)
+  var highlight:=_material(color.lightened(.32),.42,.2)
+  var base:=CylinderMesh.new()
+  base.top_radius=.39
+  base.bottom_radius=.43
+  base.height=.16
+  _make_piece(pawn,base,.12,dark_mat)
+  var stem:=CylinderMesh.new()
+  stem.top_radius=.23
+  stem.bottom_radius=.36
+  stem.height=.66
+  _make_piece(pawn,stem,.51,body_mat)
+  var head:=SphereMesh.new()
+  head.radius=.28
+  head.height=.56
+  _make_piece(pawn,head,.91,highlight)
+  var ring:=TorusMesh.new()
+  ring.inner_radius=.31
+  ring.outer_radius=.37
+  _make_piece(pawn,ring,.19,highlight)
+  board_root.add_child(pawn)
+  return pawn
+ func _build_tokens() -> void:
+  token_models.clear()
+  for p in range(4):
+   var row:Array=[]
+   for t in range(4):
+    var pawn:=_make_pawn(game.theme_colors[p])
+    row.append(pawn)
+   token_models.append(row)
+ func _process(_delta: float) -> void:
+  if game==null or token_models.is_empty(): return
+  for p in range(game.players.size()):
+   for t in range(4):
+    var pawn:Node3D=token_models[p][t]
+    var progress:int=game.players[p].tokens[t]
+    pawn.visible=progress!=57
+    if pawn.visible:
+     var cell:Vector2i=game.token_cell(p,t)
+     pawn.position=Vector3(cell.x-7,.28,cell.y-7)
+     var stacked:Array=game.tokens_at_cell(cell)
+     if stacked.size()>1:
+      var offsets=[Vector2(-.22,-.22),Vector2(.22,-.22),Vector2(-.22,.22),Vector2(.22,.22)]
+      var idx:int=stacked.find(Vector2i(p,t))
+      pawn.position.x+=offsets[idx%4].x
+      pawn.position.z+=offsets[idx%4].y
+ func _gui_input(event: InputEvent) -> void:
+  var pressed:=false
+  var point:=Vector2.ZERO
+  if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
+   pressed=true
+   point=event.position
+  elif event is InputEventScreenTouch and event.pressed:
+   pressed=true
+   point=event.position
+  if not pressed or game==null or camera_3d==null: return
+  var origin:=camera_3d.project_ray_origin(point)
+  var direction:=camera_3d.project_ray_normal(point)
+  var hit=Plane(Vector3.UP,.2).intersects_ray(origin,direction)
+  if hit==null: return
+  var best:=INF
+  var selected:=Vector2i(-1,-1)
+  for p in range(game.players.size()):
+   for t in range(4):
+    if game.players[p].tokens[t]==57: continue
+    var cell:Vector2i=game.token_cell(p,t)
+    var center:=Vector3(cell.x-7,.2,cell.y-7)
+    var d:=Vector2(hit.x,hit.z).distance_to(Vector2(center.x,center.z))
+    if d<best:
+     best=d
+     selected=Vector2i(p,t)
+  if selected.x>=0 and best<.78:
+   game.on_token_tap(selected.x,selected.y)
+
 var players: Array[Dictionary] = []
 var turn := 0
 var dice: Array[int] = []
@@ -328,7 +505,7 @@ func _build_game() -> void:
  profiles_box=HBoxContainer.new()
  profiles_box.add_theme_constant_override("separation",5)
  game_panel.add_child(profiles_box)
- board=BoardView.new()
+ board=Board3DView.new()
  board.custom_minimum_size=Vector2(300,300)
  board.size_flags_horizontal=Control.SIZE_EXPAND_FILL
  board.size_flags_vertical=Control.SIZE_EXPAND_FILL
