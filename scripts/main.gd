@@ -133,9 +133,6 @@ var armed_token := Vector2i(-1,-1)
 var mode := "solo"
 var settings := {"dice_count":2,"dice_mode":"together","extra_six":true,"triple_six":true,"difficulty":"hard","sound":true,"board_theme":0,"token_style":0,"dice_style":0}
 var theme_colors := [COLORS[0],COLORS[1],COLORS[2],COLORS[3]]
-var preselected_winner := -1
-var preselected_team := -1
-var secret_panel := false
 var board: BoardView
 var root_box: VBoxContainer
 var setup_panel: VBoxContainer
@@ -511,17 +508,8 @@ func roll() -> void:
  if players[turn].type=="ai": await get_tree().create_timer(.4).timeout; _ai_turn()
 
 func _roll_die() -> int:
- var value:=randi_range(1,6)
- var favored:=false
- if mode=="team" and preselected_team>=0:
-  favored=players[turn].team==preselected_team
- elif preselected_winner>=0:
-  favored=players[turn].color==preselected_winner
- if favored:
-  if randf()<.62: value=6
- elif (preselected_winner>=0 or preselected_team>=0) and randf()<.48:
-  value=randi_range(1,5)
- return value
+ # Every player receives a fair, independent six-sided random roll.
+ return randi_range(1,6)
 
 func _register_dice(values: Array) -> bool:
  for v in values:
@@ -740,26 +728,6 @@ func _leave_player(i: int,popup: PopupPanel) -> void:
  if _check_winner(): _render(); return
  if i==turn: _next_turn()
  else: _render()
-
-func _input(event: InputEvent) -> void:
- if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_S:
-  _toggle_secret()
-
-func _toggle_secret() -> void:
- if secret_panel: return
- secret_panel=true
- var dialog:=ConfirmationDialog.new()
- dialog.title="Hidden match setup"
- dialog.dialog_text="Winner color (0-3) or -1 for random. Team: 0=A, 1=B, -1=None"
- var box:=VBoxContainer.new()
- var winner:=SpinBox.new(); winner.min_value=-1; winner.max_value=3; winner.value=preselected_winner
- var team:=SpinBox.new(); team.min_value=-1; team.max_value=1; team.value=preselected_team
- box.add_child(_label("Winner color")); box.add_child(winner)
- box.add_child(_label("Winner team")); box.add_child(team)
- dialog.add_child(box)
- dialog.confirmed.connect(func(): preselected_winner=int(winner.value); preselected_team=int(team.value); secret_panel=false)
- dialog.canceled.connect(func(): secret_panel=false)
- add_child(dialog); dialog.popup_centered()
 
 func _notification(what: int) -> void:
  if what==NOTIFICATION_WM_GO_BACK_REQUEST:
