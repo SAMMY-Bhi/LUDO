@@ -1,5 +1,5 @@
 /* LUDO ROYALE — install once, play offline afterwards. */
-const CACHE_NAME = "ludo-royale-offline-v5";
+const CACHE_NAME = "ludo-royale-offline-v6";
 const CORE_FILES = [
   "./",
   "./index.html",
@@ -34,8 +34,11 @@ self.addEventListener("fetch", event => {
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === "navigate") {
-    // Network-first keeps the installed copy up to date; cache is the offline fallback.
+    // Cache-first: after the first successful online load, launching the game
+    // does not need a network request. A new service-worker version can update it.
     event.respondWith((async () => {
+      const cached = await caches.match("./index.html");
+      if (cached) return cached;
       try {
         const response = await fetch(request);
         if (response && response.ok) {
@@ -44,8 +47,7 @@ self.addEventListener("fetch", event => {
         }
         return response;
       } catch (_) {
-        const cached = await caches.match("./index.html");
-        return cached || new Response(
+        return new Response(
           "Offline copy is not ready. Open LUDO once while connected, then try again.",
           { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } }
         );
