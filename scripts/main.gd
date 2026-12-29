@@ -57,9 +57,9 @@ class DieView extends Control:
   draw_rect(rect,Color(0,0,0,.34),true,10)
   draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
   var corner:=side*.18
-  var face:=Color("#f4e6c8") if inactive else palette[0]
-  var bevel:=Color("#ffffff").lerp(face,.48)
-  var shadow:=palette[2]
+  var face: Color = Color("#f4e6c8") if inactive else palette[0]
+  var bevel: Color = Color("#ffffff").lerp(face,.48)
+  var shadow: Color = palette[2]
   var main:=PackedVector2Array([origin+Vector2(corner,0),origin+Vector2(side-corner,0),origin+Vector2(side,corner),origin+Vector2(side,side-corner),origin+Vector2(side-corner,side),origin+Vector2(corner,side),origin+Vector2(0,side-corner),origin+Vector2(0,corner)])
   draw_colored_polygon(main,shadow)
   var inner:=rect.grow(-side*.055)
