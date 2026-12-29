@@ -59,11 +59,11 @@ class BoardView extends Control:
    for t in range(4):
     var progress: int = player.tokens[t]
     if progress == 57: continue
-    var cell := game.token_cell(p,t)
+    var cell: Vector2i = game.token_cell(p,t)
     var pos := origin+(Vector2(cell)+Vector2(0.5,0.5))*tile
-    var same := game.tokens_at_cell(cell)
+    var same: Array[Vector2i] = game.tokens_at_cell(cell)
     if same.size()>1:
-     var idx := same.find(Vector2i(p,t))
+     var idx: int = same.find(Vector2i(p,t))
      var offsets := [Vector2(-.16,-.16),Vector2(.16,-.16),Vector2(-.16,.16),Vector2(.16,.16)]
      pos += offsets[idx%4]*tile
     var rad := tile*.34
@@ -564,7 +564,7 @@ func _move_token(p: int,t: int) -> void:
 func _capture(p: int,t: int) -> bool:
  var v:int=players[p].tokens[t]
  if v<0 or v>=52: return false
- var square:=(STARTS[p]+v)%52
+ var square: int = (STARTS[p]+v)%52
  if square in SAFE: return false
  var target_player:=-1
  var target_token:=-1
