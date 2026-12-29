@@ -269,6 +269,8 @@ func _build_game() -> void:
   d.custom_minimum_size=Vector2(76,68)
   d.add_theme_font_size_override("font_size",34)
   d.disabled=true
+  var die_index:=dice_labels.size()
+  d.pressed.connect(func(): _choose_die(die_index))
   dice_labels.append(d)
   dice_row.add_child(d)
  roll_button=_button("🎲 ڈائس رول",true)
@@ -443,7 +445,10 @@ func start_game() -> void:
  consecutive_sixes=0; turn_had_six=false; game_over=false; armed_token=Vector2i(-1,-1)
  _apply_theme(); setup_panel.hide(); settings_panel.hide(); game_panel.show()
  board.queue_redraw(); _render()
- await get_tree().create_timer(.35).timeout
+ for step in ["3","2","1","LET'S GO!"]:
+  message_label.text=step
+  await get_tree().create_timer(.38).timeout
+ _message("میچ شروع ہوگیا۔")
  if players[turn].type=="ai": _ai_turn()
 
 func token_cell(p: int,t: int) -> Vector2i:
@@ -513,7 +518,7 @@ func _register_dice(values: Array) -> bool:
   else: consecutive_sixes=0
   if settings.triple_six and consecutive_sixes>=3:
    dice.clear(); used.clear(); pending_dice=0; consecutive_sixes=0
-   _next_turn(); _message("چار مسلسل چھ آنے پر باری ختم ہوگئی۔")
+   _next_turn(); _message("تین مسلسل چھ آنے پر باری ختم ہوگئی۔")
    return false
  return true
 
@@ -634,7 +639,6 @@ func _score_move(p: int,t: int,d: int) -> int:
 func _render() -> void:
  if not is_instance_valid(board): return
  _apply_dice_style()
- _apply_dice_style()
  board.queue_redraw()
  turn_label.text="باری: "+COLOR_NAMES[players[turn].color] if not players.is_empty() else "باری"
  for old_child in profiles_box.get_children(): old_child.queue_free()
@@ -648,9 +652,21 @@ func _render() -> void:
  for i in range(2):
   dice_labels[i].text=("⚄" if dice.is_empty() else str(dice[i])) if i<dice.size() else "⚄"
   dice_labels[i].add_theme_color_override("font_color",Color("#f5d078") if i==selected_die else Color("#ffffff"))
+  dice_labels[i].disabled=(i>=dice.size() or used[i])
   dice_labels[i].visible=(i==0 or int(settings.dice_count)==2)
  roll_button.disabled=game_over or not dice.is_empty() or pending_dice>0
  roll_button.text="ڈائس رول" if dice.is_empty() else "چال منتخب کریں"
+
+func _choose_die(i: int) -> void:
+ if i<0 or i>=dice.size() or used[i] or game_over: return
+ selected_die=i
+ if legal_moves(turn,dice[i]).is_empty():
+  used[i]=true
+  var other:=used.find(false)
+  if other>=0: selected_die=other
+  elif pending_dice>0: _roll_next()
+  else: _finish_turn()
+ _render()
 
 func _message(value: String) -> void:
  if is_instance_valid(message_label): message_label.text=value
