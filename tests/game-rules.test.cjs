@@ -24,6 +24,7 @@ const gameFunctions = [
 ].join('\n');
 
 function makeGame({ mode = 'solo', players = [], rolls = [], consecutiveSix = 0, dice = [], used = [], pendingDice = 0 } = {}) {
+  const rollQueue = [...rolls];
   const context = {
     colors: ['red', 'green', 'yellow', 'blue'],
     names: { red: 'Red', green: 'Green', yellow: 'Yellow', blue: 'Blue' },
@@ -39,16 +40,15 @@ function makeGame({ mode = 'solo', players = [], rolls = [], consecutiveSix = 0,
     turnRolledSix: false,
     gameOver: false,
     turn: 0,
-    rolls: [...rolls],
     turnAdvanced: 0,
     $: () => ({ value: mode }),
-    rollDie() { return this.rolls.shift(); },
-    nextTurn() { this.turnAdvanced++; this.consecutiveSix = 0; },
     checkGameEnd() { return false; },
     render() {},
     log() {},
     playSound() {}
   };
+  context.rollDie = () => rollQueue.shift();
+  context.nextTurn = () => { context.turnAdvanced++; context.consecutiveSix = 0; };
   vm.createContext(context);
   vm.runInContext(gameFunctions, context);
   return context;
