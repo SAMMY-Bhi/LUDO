@@ -320,6 +320,7 @@ class Board3DView extends SubViewportContainer:
  var camera_3d: Camera3D
  var token_models: Array = []
  var board_root: Node3D
+ var board_geometry: Node3D
  func _ready() -> void:
   stretch=true
   mouse_filter=Control.MOUSE_FILTER_STOP
@@ -354,6 +355,16 @@ class Board3DView extends SubViewportContainer:
   sun.light_energy=1.35
   sun.shadow_enabled=true
   board_root.add_child(sun)
+  board_geometry=Node3D.new()
+  board_root.add_child(board_geometry)
+  _build_board()
+  _build_tokens()
+ func rebuild_visuals() -> void:
+  if not is_instance_valid(board_root): return
+  if is_instance_valid(board_geometry): board_geometry.queue_free()
+  board_geometry=Node3D.new()
+  board_root.add_child(board_geometry)
+  token_models.clear()
   _build_board()
   _build_tokens()
  func _material(color: Color, metallic: float=.05, roughness: float=.38) -> StandardMaterial3D:
@@ -377,7 +388,7 @@ class Board3DView extends SubViewportContainer:
   var dark:=_material(Color("#111827"),.32,.28)
   var gold:=_material(Color("#c99a4e"),.72,.22)
   var cream:=_material(Color("#f5eddb"),.08,.48)
-  _box(board_root,Vector3(0,-.35,0),Vector3(15.8,.55,15.8),dark)
+  _box(board_geometry,Vector3(0,-.35,0),Vector3(15.8,.55,15.8),dark)
   _box(board_root,Vector3(0,-.04,0),Vector3(15.55,.16,15.55),gold)
   _box(board_root,Vector3(0,.06,0),Vector3(15.25,.12,15.25),cream)
   for x in range(15):
@@ -418,6 +429,23 @@ class Board3DView extends SubViewportContainer:
   var dark_mat:=_material(color.darkened(.38),.55,.22)
   var body_mat:=_material(color,.48,.2)
   var highlight:=_material(color.lightened(.32),.42,.2)
+  var token_style:=int(game.settings.token_style)
+  if token_style==1:
+   body_mat.albedo_color=color.lightened(.24)
+   body_mat.metallic=.22
+   body_mat.roughness=.1
+   highlight.roughness=.08
+  elif token_style==2:
+   body_mat.metallic=.82
+   body_mat.roughness=.16
+   highlight=_material(Color("#ffe0a0"),.88,.17)
+  elif token_style==3:
+   body_mat.emission_enabled=true
+   body_mat.emission=color
+   body_mat.emission_energy_multiplier=1.4
+   highlight.emission_enabled=true
+   highlight.emission=color.lightened(.4)
+   highlight.emission_energy_multiplier=1.8
   var base:=CylinderMesh.new()
   base.top_radius=.39
   base.bottom_radius=.43
@@ -436,7 +464,7 @@ class Board3DView extends SubViewportContainer:
   ring.inner_radius=.31
   ring.outer_radius=.37
   _make_piece(pawn,ring,.19,highlight)
-  board_root.add_child(pawn)
+  board_geometry.add_child(pawn)
   return pawn
  func _build_tokens() -> void:
   token_models.clear()
@@ -472,6 +500,8 @@ class Board3DView extends SubViewportContainer:
    pressed=true
    point=event.position
   if not pressed or game==null or camera_3d==null: return
+  if size.x<=0.0 or size.y<=0.0: return
+  point*=Vector2(viewport_3d.size)/size
   var origin:=camera_3d.project_ray_origin(point)
   var direction:=camera_3d.project_ray_normal(point)
   var hit=Plane(Vector3.UP,.2).intersects_ray(origin,direction)
@@ -683,7 +713,7 @@ func _build_settings_panel() -> void:
  settings_panel.add_child(_label("ٹوکن اسٹائل"))
  var ts := _option(["Classic 3D","Crystal","Royal","Neon"],int(settings.token_style))
  settings_panel.add_child(ts)
- ts.item_selected.connect(func(i): settings.token_style=i; _save_settings(); board.queue_redraw())
+ ts.item_selected.connect(func(i): settings.token_style=i; _save_settings(); board.rebuild_visuals())
  settings_panel.add_child(_label("ڈائس اسٹائل"))
  var ds := _option(["Gold 3D","Crystal","Ruby","Sapphire","Obsidian"],int(settings.dice_style))
  settings_panel.add_child(ds)
@@ -765,8 +795,8 @@ func _apply_theme() -> void:
   [Color("#b8e7f5"),Color("#9bd2e8"),Color("#f4e1aa"),Color("#acd4f2")],
   [Color("#ffd1bd"),Color("#f3b5a0"),Color("#f5d39b"),Color("#d4b0cf")]
  ]
- theme_colors=palettes[int(settings.board_theme)]
- if is_instance_valid(board): board.queue_redraw()
+ theme_colors=palettes[clampi(int(settings.board_theme),0,palettes.size()-1)]
+ if is_instance_valid(board): board.rebuild_visuals()
  _save_settings()
 
 func start_game() -> void:
