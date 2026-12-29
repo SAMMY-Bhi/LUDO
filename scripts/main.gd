@@ -584,6 +584,11 @@ func _next_turn() -> void:
  if players[turn].type=="ai": _ai_turn()
 
 func _check_winner() -> bool:
+ var active_players:=0
+ for player in players:
+  if not player.left: active_players+=1
+ if active_players==0:
+  game_over=true; _message("میچ ختم ہوگیا۔"); return true
  if mode=="team":
   for team in range(2):
    var total:=0
@@ -592,6 +597,10 @@ func _check_winner() -> bool:
    if total==8:
     game_over=true; _message("ٹیم "+("A" if team==0 else "B")+" جیت گئی!"); return true
  else:
+  if active_players==1:
+   for p in players:
+    if not p.left:
+     game_over=true; _message(COLOR_NAMES[p.color]+" جیت گیا!"); return true
   for p in players:
    if p.finished==4:
     game_over=true; _message(COLOR_NAMES[p.color]+" جیت گیا!"); return true
@@ -678,14 +687,16 @@ func _show_profile(i: int) -> void:
  var box:=VBoxContainer.new()
  box.custom_minimum_size=Vector2(260,0)
  box.add_theme_constant_override("separation",10)
+ var type_label:="انسان"
+ if players[i]["type"]=="ai": type_label="کمپیوٹر"
  box.add_child(_label(COLOR_NAMES[i]+" — پروفائل",20))
- box.add_child(_label(("کمپیوٹر" if players[i].type=="ai" else "انسان")+" • گھر پہنچے ٹوکن: "+str(players[i].finished)+"/4",14))
- if players[i].type=="human":
+ box.add_child(_label(type_label+" • گھر پہنچے ٹوکن: "+str(players[i]["finished"])+"/4",14))
+ if players[i]["type"]=="human":
   var switch_btn:=_button("کمپیوٹر کو کنٹرول دیں",true)
-  switch_btn.pressed.connect(func(): players[i].type="ai"; popup.hide(); _render(); if i==turn: _ai_turn())
+  switch_btn.pressed.connect(func(): _switch_to_ai(i,popup))
   box.add_child(switch_btn)
  var leave_btn:=_button("کھلاڑی میچ چھوڑے",false)
- leave_btn.pressed.connect(func(): players[i].left=true; popup.hide(); if i==turn: _next_turn(); _render())
+ leave_btn.pressed.connect(func(): _leave_player(i,popup))
  box.add_child(leave_btn)
  var close_btn:=_button("بند کریں",false)
  close_btn.pressed.connect(func(): popup.hide())
@@ -693,6 +704,19 @@ func _show_profile(i: int) -> void:
  popup.add_child(box)
  add_child(popup)
  popup.popup_centered()
+
+func _switch_to_ai(i: int,popup: PopupPanel) -> void:
+ players[i]["type"]="ai"
+ popup.hide()
+ _render()
+ if i==turn: _ai_turn()
+
+func _leave_player(i: int,popup: PopupPanel) -> void:
+ players[i]["left"]=true
+ popup.hide()
+ if _check_winner(): _render(); return
+ if i==turn: _next_turn()
+ else: _render()
 
 func _input(event: InputEvent) -> void:
  if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_S:
