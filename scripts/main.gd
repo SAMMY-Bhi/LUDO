@@ -66,21 +66,32 @@ class BoardView extends Control:
      var idx := same.find(Vector2i(p,t))
      var offsets := [Vector2(-.16,-.16),Vector2(.16,-.16),Vector2(-.16,.16),Vector2(.16,.16)]
      pos += offsets[idx%4]*tile
-    var rad := tile*.32
-    if int(game.settings.token_style)==3:
-     draw_circle(pos,rad*1.42,Color("#32eaff"))
-    draw_circle(pos+Vector2(0,tile*.055),rad*1.12,Color(0,0,0,.28))
-    draw_circle(pos,rad,game.theme_colors[p].darkened(.24))
-    draw_circle(pos-Vector2(rad*.18,rad*.2),rad*.78,game.theme_colors[p].lightened(.28))
-    draw_circle(pos-Vector2(rad*.2,rad*.28),rad*.24,Color(1,1,1,.45))
-    if int(game.settings.token_style)==1:
-     draw_arc(pos,rad*1.02,0,TAU,32,Color("#d9f8ff"),maxf(1.5,tile*.045),true)
-    elif int(game.settings.token_style)==2:
-     draw_string(ThemeDB.fallback_font,pos+Vector2(-tile*.16,tile*.12),"♛",HORIZONTAL_ALIGNMENT_CENTER,tile*.32,int(tile*.3),Color("#ffe8a0"))
+    var rad := tile*.34
+    _draw_pawn(pos,rad,game.theme_colors[p],int(game.settings.token_style),t+1)
     if game.armed_token == Vector2i(p,t):
-     draw_arc(pos,rad*1.35,0,TAU,40,Color("#ffd66c"),maxf(2,tile*.07),true)
-    draw_string(ThemeDB.fallback_font,pos+Vector2(-tile*.11,tile*.12),str(t+1),HORIZONTAL_ALIGNMENT_CENTER,tile*.22,int(tile*.22),Color("#ffffff"))
+     draw_arc(pos,rad*1.58,0,TAU,48,Color("#ffe08a"),maxf(2,tile*.065),true)
   draw_rect(Rect2(origin,Vector2(side,side)),Color("#b88d4b"),false,maxf(2,tile*.12))
+ func _draw_pawn(pos: Vector2, rad: float, tint: Color, style: int, number: int) -> void:
+  # Soft ground shadow and a raised, tapered pawn body.
+  draw_set_transform(pos+Vector2(0,rad*.78),0,Vector2(1.0,.34))
+  draw_circle(Vector2.ZERO,rad*1.08,Color(0,0,0,.32))
+  draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
+  var base := tint.darkened(.34)
+  draw_colored_polygon(PackedVector2Array([pos+Vector2(-rad*.88,rad*.25),pos+Vector2(rad*.88,rad*.25),pos+Vector2(rad*.62,rad*.88),pos+Vector2(-rad*.62,rad*.88)]),base)
+  draw_arc(pos+Vector2(0,rad*.56),rad*.76,0,TAU,36,tint.lightened(.2),maxf(1.5,rad*.13),true)
+  var body := PackedVector2Array([pos+Vector2(-rad*.72,rad*.28),pos+Vector2(rad*.72,rad*.28),pos+Vector2(rad*.43,-rad*.55),pos+Vector2(-rad*.43,-rad*.55)])
+  draw_colored_polygon(body,tint.darkened(.12))
+  draw_circle(pos+Vector2(0,-rad*.57),rad*.56,tint.darkened(.28))
+  draw_circle(pos+Vector2(-rad*.08,-rad*.68),rad*.48,tint.lightened(.26))
+  draw_circle(pos+Vector2(-rad*.23,-rad*.84),rad*.13,Color(1,1,1,.58))
+  if style==1:
+   draw_arc(pos+Vector2(0,-rad*.57),rad*.57,0,TAU,40,Color("#e5fbff"),maxf(1.5,rad*.1),true)
+  elif style==2:
+   draw_arc(pos+Vector2(0,-rad*.57),rad*.64,0,TAU,40,Color("#ffe3a0"),maxf(1.5,rad*.11),true)
+   draw_circle(pos+Vector2(0,-rad*.57),rad*.16,Color("#fff0bd"))
+  elif style==3:
+   draw_arc(pos+Vector2(0,-rad*.57),rad*.72,0,TAU,40,Color("#55efff"),maxf(2,rad*.16),true)
+  draw_string(ThemeDB.fallback_font,pos+Vector2(-rad*.18,rad*.08),str(number),HORIZONTAL_ALIGNMENT_CENTER,rad*.36,int(rad*.43),Color("#ffffff"))
  func _cell(pos: Vector2, tile: float, fill: Color) -> void:
   draw_rect(Rect2(pos+Vector2(1,1),Vector2(tile-2,tile-2)),fill)
   draw_rect(Rect2(pos+Vector2(1,1),Vector2(tile-2,tile-2)),Color("#36445a"),false,1.0)
@@ -267,7 +278,7 @@ func _build_game() -> void:
   var d := Button.new()
   d.text="⚄"
   d.custom_minimum_size=Vector2(76,68)
-  d.add_theme_font_size_override("font_size",34)
+  d.add_theme_font_size_override("font_size",42)
   d.disabled=true
   var die_index:=dice_labels.size()
   d.pressed.connect(func(): _choose_die(die_index))
@@ -365,41 +376,6 @@ func _apply_dice_style() -> void:
   style.shadow_size=8
   label.add_theme_stylebox_override("normal",style)
   label.add_theme_stylebox_override("disabled",style)
-  label.add_theme_color_override("font_color",palette[2])
-
-func _play_sound(kind: String="tap") -> void:
- if not settings.sound: return
- var rate:=22050
- var freq:=520.0 if kind=="roll" else (820.0 if kind=="capture" else (960.0 if kind=="finish" else 650.0))
- var wav:=AudioStreamWAV.new()
- wav.format=AudioStreamWAV.FORMAT_16_BITS
- wav.mix_rate=rate
- wav.stereo=false
- var bytes:=PackedByteArray()
- for i in range(int(rate*.11)):
-  var envelope:=1.0-float(i)/float(rate*.11)
-  var sample:=int(sin(TAU*freq*float(i)/rate)*9000.0*envelope)
-  bytes.append(sample & 255)
-  bytes.append((sample >> 8) & 255)
- wav.data=bytes
- var player:=AudioStreamPlayer.new()
- player.stream=wav
- add_child(player)
- player.finished.connect(player.queue_free)
- player.play()
-
-func _apply_dice_style() -> void:
- var palettes := [[Color("#fff0b5"),Color("#b77a22"),Color("#55300d")],[Color("#e5f8ff"),Color("#78b5d3"),Color("#164766")],[Color("#ffc2d0"),Color("#d62d58"),Color("#650d27")],[Color("#bfe6ff"),Color("#287acb"),Color("#082f70")],[Color("#687286"),Color("#171c2a"),Color("#05070d")]]
- var palette:Array = palettes[clampi(int(settings.dice_style),0,4)]
- for label in dice_labels:
-  var style:=StyleBoxFlat.new()
-  style.bg_color=palette[1]
-  style.border_color=palette[0]
-  style.set_border_width_all(3)
-  style.set_corner_radius_all(17)
-  style.shadow_color=Color(0,0,0,.45)
-  style.shadow_size=8
-  label.add_theme_stylebox_override("normal",style)
   label.add_theme_color_override("font_color",palette[2])
 
 func _play_sound(kind: String="tap") -> void:
@@ -645,6 +621,10 @@ func _score_move(p: int,t: int,d: int) -> int:
     if x>=0 and x<52 and (STARTS[q]+x)%52==square: score+=1800
  return score
 
+func _die_face(value: int) -> String:
+ var faces := ["⚀","⚁","⚂","⚃","⚄","⚅"]
+ return faces[clampi(value,1,6)-1]
+
 func _render() -> void:
  if not is_instance_valid(board): return
  _apply_dice_style()
@@ -659,7 +639,7 @@ func _render() -> void:
   b.pressed.connect(func(): _show_profile(i))
   profiles_box.add_child(b)
  for i in range(2):
-  dice_labels[i].text=("⚄" if dice.is_empty() else str(dice[i])) if i<dice.size() else "⚄"
+  dice_labels[i].text=(_die_face(dice[i]) if i<dice.size() else "⚄") if not dice.is_empty() else "⚄"
   dice_labels[i].add_theme_color_override("font_color",Color("#f5d078") if i==selected_die else Color("#ffffff"))
   dice_labels[i].disabled=(i>=dice.size() or used[i])
   dice_labels[i].visible=(i==0 or int(settings.dice_count)==2)
