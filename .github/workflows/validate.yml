@@ -1,0 +1,36 @@
+name: Validate LUDO
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate game scripts, manifest and required markup
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const match = html.match(/<script>([\\s\\S]*?)<\\/script>/);
+          if (!match) throw new Error('Inline game script not found');
+          new Function(match[1]);
+          new Function(fs.readFileSync('sw.js', 'utf8'));
+          JSON.parse(fs.readFileSync('manifest.webmanifest', 'utf8'));
+          const ids = [...html.matchAll(/\\bid=["']([^"']+)["']/g)].map(m => m[1]);
+          const duplicates = ids.filter((id, i) => ids.indexOf(id) !== i);
+          if (duplicates.length) throw new Error('Duplicate HTML IDs: ' + [...new Set(duplicates)].join(', '));
+          for (const id of ['setupPanel', 'settingsPanel', 'gamePanel', 'board', 'rollBtn', 'dieChoices', 'profiles', 'profileOverlay', 'adminOverlay', 'offlineStatus']) {
+            if (!ids.includes(id)) throw new Error('Required element missing: ' + id);
+          }
+          console.log('LUDO validation passed: game JS, service worker, manifest and core markup.');
+          NODE
